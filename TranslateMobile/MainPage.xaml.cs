@@ -1,24 +1,64 @@
-﻿namespace TranslateMobile
+﻿namespace Phoneword;
+
+public partial class MainPage : ContentPage
 {
-    public partial class MainPage : ContentPage
+    public MainPage()
     {
-        int count = 0;
+        InitializeComponent();
+    }
 
-        public MainPage()
+    string? translatedNumber;
+
+    private void OnTranslate(object sender, EventArgs e)
+    {
+        string enteredNumber = PhoneNumberText.Text;
+        translatedNumber = PhonewordTranslator.ToNumber(enteredNumber);
+
+        if (!string.IsNullOrEmpty(translatedNumber))
         {
-            InitializeComponent();
+            CallButton.IsEnabled = true;
+            CallButton.Text = "Call " + translatedNumber;
         }
-
-        private void OnCounterClicked(object? sender, EventArgs e)
+        else
         {
-            count++;
+            CallButton.IsEnabled = false;
+            CallButton.Text = "Call";
+        }
+    }
 
-            if (count == 1)
-                CounterBtn.Text = $"Clicked {count} time";
-            else
-                CounterBtn.Text = $"Clicked {count} times";
-
-            SemanticScreenReader.Announce(CounterBtn.Text);
+    async void OnCall(object sender, System.EventArgs e)
+    {
+        if (await this.DisplayAlertAsync(
+            "Dial a Number",
+            "Would you like to call " + translatedNumber + "?",
+            "Yes",
+            "No"))
+        {
+            // TODO: dial the phone
+            async void OnCall(object sender, System.EventArgs e)
+            {
+                if (await this.DisplayAlertAsync(
+                    "Dial a Number",
+                    "Would you like to call " + translatedNumber + "?",
+                    "Yes",
+                    "No"))
+                {
+                    try
+                    {
+                        if (PhoneDialer.Default.IsSupported && !string.IsNullOrWhiteSpace(translatedNumber))
+                            PhoneDialer.Default.Open(translatedNumber);
+                    }
+                    catch (ArgumentNullException)
+                    {
+                        await DisplayAlertAsync("Unable to dial", "Phone number was not valid.", "OK");
+                    }
+                    catch (Exception)
+                    {
+                        // Other error has occurred.
+                        await DisplayAlertAsync("Unable to dial", "Phone dialing failed.", "OK");
+                    }
+                }
+            }
         }
     }
 }
